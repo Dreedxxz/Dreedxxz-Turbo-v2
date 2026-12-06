@@ -1,0 +1,41 @@
+name: Build Turnip A650 (Black Shark 4S)
+
+on:
+  workflow_dispatch:
+    inputs:
+      lto:
+        description: "ThinLTO (1 = on, 0 = off; use 0 if the build fails at link time)"
+        default: "1"
+      mesa_commit:
+        description: "Mesa commit (blank = mesa_hash.txt, the r4 commit)"
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Banners-Turnip-27.0.0-20261205-r4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          { grep -rl packages.microsoft.com /etc/apt/sources.list.d/ 2>/dev/null || true; } | xargs -r sudo rm -f
+          sudo apt-get update || { sleep 15; sudo apt-get update; }
+          sudo apt-get install -y ninja-build patchelf unzip flex bison git perl python3-pip glslang-tools curl zip patch ccache
+          pip3 install --break-system-packages meson mako
+
+      - name: Build
+        env:
+          A650_LTO: ${{ inputs.lto }}
+          MESA_COMMIT: ${{ inputs.mesa_commit }}
+        run: |
+          chmod +x build_turnip_a650.sh
+          ./build_turnip_a650.sh
+
+      - name: Upload driver zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: dreedxxz-turbo
+          path: Banners-Turnip-27.0.0-20261205-r4/turnip_workdir/Dreedxxz-Turbo-*.zip
